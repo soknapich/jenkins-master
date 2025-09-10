@@ -1,0 +1,51 @@
+version: '3.7'
+
+services:
+  jenkins:
+    build:
+      context: ./
+    image: 'xxnnou/jenkins_blueocean:lts-jdk11'
+    restart: always
+    container_name: jenkins
+    hostname: jenkins.tss.local
+    networks:
+      - jenkins
+    environment:
+      - DOCKER_CERT_PATH=/certs/client
+      - DOCKER_TLS_VERIFY=1
+    ports:
+      - 127.0.0.1:8080:8080
+      - 127.0.0.1:50000:50000
+
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      # Time and date
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+
+  nginx: 
+    image: 'nginx:latest'
+    restart: unless-stopped
+    container_name: nginx
+    networks:
+      - jenkins
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+      # Time and date
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    links:
+      - jenkins
+    depends_on:
+      - jenkins
+
+volumes:
+  jenkins_home:
+
+networks:
+  jenkins:
+    driver: bridge
